@@ -1,0 +1,14 @@
+# Agent/runtime state and execution evidence
+/.qwen-home/
+/.qwen/
+/QWEN.md
+/.supervisor/
+/tmp_local_agent_*
+/gpt-qwencode-training-localAgent.md
+# Generated caches
+__pycache__/
+*.pyc
+node_modules/
+/coverage/
+/.sfdx/
+/.sf/
