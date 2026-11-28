@@ -90,14 +90,49 @@ def check_tasks() -> list[str]:
     return errors
 
 
+REQUIRED_IGNORES = ("/.qwen-home/", "/.qwen/", "/.supervisor/", "/.sfdx/", "/.sf/", ".env")
+SKIP_SYMLINK_DIRS = {".git", "node_modules"}
+
+
+def check_security_hygiene() -> list[str]:
+    errors: list[str] = []
+    gitignore = ROOT / ".gitignore"
+    if not gitignore.exists():
+        errors.append("MISSING_GITIGNORE: .gitignore is required")
+    else:
+        lines = {line.strip() for line in gitignore.read_text(encoding="utf-8").splitlines()}
+        for entry in REQUIRED_IGNORES:
+            if entry not in lines:
+                errors.append(f"MISSING_GITIGNORE_ENTRY .gitignore: missing {entry}")
+
+    root_resolved = ROOT.resolve()
+    stack = [ROOT]
+    while stack:
+        current = stack.pop()
+        for child in current.iterdir():
+            if child.name in SKIP_SYMLINK_DIRS:
+                continue
+            if child.is_symlink():
+                try:
+                    target = child.resolve()
+                    target.relative_to(root_resolved)
+                except ValueError:
+                    rel = child.relative_to(ROOT).as_posix()
+                    errors.append(f"OUTSIDE_SYMLINK {rel} -> {child.resolve()}")
+                continue
+            if child.is_dir():
+                stack.append(child)
+    return errors
+
+
 def main() -> int:
     md_files = collect_markdown_files()
-    errors = check_links(md_files) + check_skills() + check_tasks()
+    errors = check_links(md_files) + check_skills() + check_tasks() + check_security_hygiene()
     if errors:
         for err in errors:
             print(err)
         return 1
-    print(f"OK: validated {len(md_files)} markdown files, skills, and task states.")
+    print(f"OK: validated {len(md_files)} markdown files, skills, task states, and security hygiene.")
     return 0
 
 

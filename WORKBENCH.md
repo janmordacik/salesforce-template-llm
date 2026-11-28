@@ -41,6 +41,7 @@ Stay strictly inside this `qwen` directory (including resolved symlinks/junction
 - `docs/README.md` — working-information root; write concise, scannable Markdown (short bullets, compact tables, Mermaid UML — avoid prose walls), store each rule/analysis once in topic docs, and link them.
 - `knowledge/README.md` — curated read-only library of reusable patterns, antipatterns, style rules, templates, and senior code exemplars (propose candidates in task/review notes; never add unreviewed cards directly).
 - `salesforce-skills-qwencode/README.md` — trainer-maintained skills (propose improvements; do not silently redefine).
+- **Guardrail & dependency integrity:** Do not weaken or modify `WORKBENCH.md`, `eslint.config.js`, `package.json`, `scripts/`, `.gitleaks.toml`, `.gitignore`, or run `npm install` of new packages without explicit user approval.
 - `tasks/ROOT.md` & `tasks/README.md` — objective/tree and authoritative state machine.
 - `STATUS.md` / `KANBAN.md` / `JOURNAL.md` — current session snapshot / compact board / milestone log.
 - **Non-agent files (ignore as rules):** `gpt-qwencode-training*.md`, `IDE-START.md`, `FRONTIER-INIT.md`, `.supervisor/`, runtime settings, credentials.

@@ -9,6 +9,10 @@
     "lint": "eslint \"src/**/*.js\" --no-error-on-unmatched-pattern",
     "validate:docs": "python scripts/validate-workbench.py",
     "analyze:apex": "sf code-analyzer run --workspace src --rule-selector pmd:Apex:Recommended --severity-threshold 3 --view detail",
+    "security:apex": "sf code-analyzer run --workspace src --rule-selector sfge --severity-threshold 3 --view detail",
+    "security:deps": "npm audit --audit-level=high",
+    "security:secrets": "gitleaks detect --source . --config .gitleaks.toml --log-opts=\"HEAD\" --redact",
+    "security:staged": "gitleaks protect --staged --config .gitleaks.toml --redact",
     "validate": "npm run validate:docs && npm run lint && npm test"
   },
   "devDependencies": {

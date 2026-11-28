@@ -1,0 +1,27 @@
+title = "Salesforce Qwen Workbench Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "salesforce-session-or-oauth-token"
+description = "Salesforce session ID or OAuth access token"
+regex = '''00D[a-zA-Z0-9]{12,15}![a-zA-Z0-9._]{60,}'''
+tags = ["secret", "salesforce"]
+
+[[rules]]
+id = "hardcoded-local-user-path"
+description = "Hardcoded local user home path (keep repo portable and free of usernames)"
+regex = '''(?:[A-Za-z]:[\\/]+[Uu]sers[\\/]+[A-Za-z0-9._-]+|(?:^|[\s"'`(])(?:/Users/|/home/)[A-Za-z0-9._-]+)'''
+tags = ["privacy", "local-path"]
+
+[allowlist]
+description = "Ignore installed dependencies, lockfiles, and ignored local runtime caches"
+paths = [
+  '''^node_modules/''',
+  '''^package-lock\.json$''',
+  '''^\.qwen-home/''',
+  '''^\.qwen/''',
+  '''^\.supervisor/''',
+  '''^coverage/'''
+]

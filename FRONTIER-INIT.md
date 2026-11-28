@@ -9,8 +9,9 @@ Local 27B models respond far more reliably to non-zero exit codes from real tool
 - **LWC unit tests:** `@salesforce/sfdx-lwc-jest` (`npm test` → `sfdx-lwc-jest -- --passWithNoTests`) with `sfdx-project.json` pointing `packageDirectories` to `src`.
 - **JS lint, complexity & JSDoc drift:** `eslint` + `@salesforce/eslint-config-lwc` + `eslint-plugin-jsdoc` (`npm run lint`) with `complexity: ['error', { max: 10 }]` and JSDoc param/property/type drift guards (without forcing JSDoc on trivial private methods).
 - **Apex static analysis:** `sf code-analyzer` (`npm run analyze:apex` → `sf code-analyzer run --workspace src --rule-selector pmd:Apex:Recommended --severity-threshold 3 --view detail`) failing non-zero on Critical/High/Moderate violations (`CyclomaticComplexity`, `ApexCRUDViolation`, `ApexSharingViolations`, `ApexSOQLInjection`, etc.).
-- **Docs/state validator:** `scripts/validate-workbench.py` (`npm run validate:docs`) checking relative Markdown links, `SKILL.md` frontmatter, and task state/folder consistency.
-- **Combined check:** `npm run validate` (`validate:docs && lint && test`).
+- **Docs & security hygiene validator:** `scripts/validate-workbench.py` (`npm run validate:docs`) checking relative Markdown links, `SKILL.md` frontmatter, task states/`sources_used`, required `.gitignore` secret exclusions, and out-of-workspace symlinks.
+- **Milestone security scanners:** `npm run security:apex` (`sf code-analyzer` `sfge` data-flow analysis), `npm run security:deps` (`npm audit --audit-level=high`), and `npm run security:secrets` (`gitleaks detect --source . --config .gitleaks.toml --redact`).
+- **Combined local check:** `npm run validate` (`validate:docs && lint && test`).
 
 ## 2. Seed a Curated, RAG-Ready Knowledge Library (`knowledge/`)
 
