@@ -2,7 +2,7 @@
 id: KB-LWC-002
 type: antipattern
 tags: [lwc, date, timezone, lightning-input, validation]
-applies_to: [sf-developer, sf-tester, sf-reviewer]
+applies_to: [developer, tester, reviewer]
 status: accepted
 ---
 

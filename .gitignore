@@ -3,6 +3,7 @@
 /.qwen/
 /QWEN.md
 /.supervisor/
+/.tool-out/
 /tmp_local_agent_*
 /gpt-qwencode-training-localAgent.md
 # Generated caches
@@ -12,5 +13,17 @@ node_modules/
 /coverage/
 /.sfdx/
 /.sf/
+**/lwc/tsconfig.json
+**/lwc/jsconfig.json
 .env
 .env.*
+
+# Renmy's local database and caches. Added by renmy; safe to move or reword.
+.nimbus/*
+!.nimbus/recordings/
+!.nimbus/org/
+/manifest/nimbus-missing.xml
+
+# Generated model training datasets (reproducible via model_training/scripts/mine_datasets.py)
+/model_training/data/
+

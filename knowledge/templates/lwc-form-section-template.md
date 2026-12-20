@@ -2,7 +2,7 @@
 id: KB-TPL-002
 type: template
 tags: [lwc, template, form, validation, events]
-applies_to: [sf-designer, sf-developer]
+applies_to: [designer, developer]
 status: accepted
 ---
 
@@ -85,3 +85,7 @@ export default class SampleSection extends LightningElement {
     ></lightning-input>
 </template>
 ```
+
+## Rules
+
+- **Keep domain DTOs separate from UI option view-models:** When mapping backend rows (e.g., `CstValue` records carrying `dataId` or extra metadata) into `{ value, label }` combobox/lookup `options`, retain the original array (`_rows`) separately and perform selection lookups against `_rows` so domain attributes are never lost.

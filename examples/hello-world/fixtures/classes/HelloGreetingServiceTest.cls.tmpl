@@ -1,0 +1,28 @@
+/**
+ * Unit tests for HelloGreetingService verifying blank, null, padded, and normal inputs.
+ */
+@IsTest
+private class HelloGreetingServiceTest {
+    @IsTest
+    static void greetReturnsDefaultWhenNullOrBlank() {
+        Assert.areEqual(
+            'Hello, World!',
+            HelloGreetingService.greet(null),
+            'Null name must fall back to World'
+        );
+        Assert.areEqual(
+            'Hello, World!',
+            HelloGreetingService.greet('   '),
+            'Whitespace-only name must fall back to World'
+        );
+    }
+
+    @IsTest
+    static void greetTrimsAndFormatsProvidedName() {
+        Assert.areEqual(
+            'Hello, Trailblazer!',
+            HelloGreetingService.greet('  Trailblazer  '),
+            'Provided name must be trimmed before greeting'
+        );
+    }
+}

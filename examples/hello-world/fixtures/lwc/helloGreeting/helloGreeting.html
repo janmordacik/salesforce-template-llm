@@ -1,0 +1,12 @@
+<template>
+    <lightning-card title="Hello Greeting">
+        <div class="slds-p-around_medium">
+            <p class="greeting-text">{greetingMessage}</p>
+            <lightning-input
+                label="Name"
+                value={recipientName}
+                onchange={handleNameChange}
+            ></lightning-input>
+        </div>
+    </lightning-card>
+</template>

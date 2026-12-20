@@ -1,0 +1,41 @@
+import { createElement } from '@lwc/engine-dom';
+import HelloGreeting from 'c/helloGreeting';
+
+describe('c-hello-greeting', () => {
+    afterEach(() => {
+        while (document.body.firstChild) {
+            document.body.removeChild(document.body.firstChild);
+        }
+    });
+
+    it('renders default World greeting when recipientName is blank', () => {
+        const element = createElement('c-hello-greeting', { is: HelloGreeting });
+        document.body.appendChild(element);
+
+        const text = element.shadowRoot.querySelector('.greeting-text').textContent;
+        expect(text).toBe('Hello, World!');
+    });
+
+    it('renders trimmed greeting when recipientName is provided', async () => {
+        const element = createElement('c-hello-greeting', { is: HelloGreeting });
+        element.recipientName = '  Trailblazer  ';
+        document.body.appendChild(element);
+        await Promise.resolve();
+
+        const text = element.shadowRoot.querySelector('.greeting-text').textContent;
+        expect(text).toBe('Hello, Trailblazer!');
+    });
+
+    it('updates greeting when input value changes', async () => {
+        const element = createElement('c-hello-greeting', { is: HelloGreeting });
+        document.body.appendChild(element);
+
+        const input = element.shadowRoot.querySelector('lightning-input');
+        input.value = 'Agent';
+        input.dispatchEvent(new CustomEvent('change'));
+        await Promise.resolve();
+
+        const text = element.shadowRoot.querySelector('.greeting-text').textContent;
+        expect(text).toBe('Hello, Agent!');
+    });
+});

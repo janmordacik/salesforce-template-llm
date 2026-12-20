@@ -1,0 +1,41 @@
+import { LightningElement, api } from 'lwc';
+
+/**
+ * Minimal domain-neutral LWC used by the Hello World smoke-test kit.
+ */
+export default class HelloGreeting extends LightningElement {
+    _recipientName = '';
+
+    /**
+     * Optional recipient name displayed in the greeting.
+     *
+     * @type {string}
+     */
+    @api
+    get recipientName() {
+        return this._recipientName;
+    }
+
+    set recipientName(value) {
+        this._recipientName = typeof value === 'string' ? value : '';
+    }
+
+    /**
+     * Formatted greeting text.
+     *
+     * @returns {string} Greeting string.
+     */
+    get greetingMessage() {
+        const trimmed = this._recipientName.trim();
+        return `Hello, ${trimmed || 'World'}!`;
+    }
+
+    /**
+     * Updates recipientName when the user types into the input field.
+     *
+     * @param {CustomEvent} event Change event from lightning-input.
+     */
+    handleNameChange(event) {
+        this._recipientName = event?.target?.value ?? '';
+    }
+}

@@ -1,0 +1,10 @@
+# LWC Jest tests, mocks, and local IDE configs (never deploy to Salesforce orgs)
+**/__tests__/**
+**/__mocks__/**
+**/*.test.js
+**/jsconfig.json
+**/tsconfig.json
+
+# OS / editor artifacts
+**/.DS_Store
+**/.eslintrc.json

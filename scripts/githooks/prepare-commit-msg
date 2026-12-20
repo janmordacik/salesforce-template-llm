@@ -1,0 +1,24 @@
+#!/usr/bin/env sh
+# Local prepare-commit-msg guardrail (activated via: git config core.hooksPath scripts/githooks)
+# Prevents `git commit --amend` on feature branches from overwriting a commit already on master/main.
+set -eu
+
+COMMIT_SOURCE="${2:-}"
+COMMIT_SHA="${3:-}"
+
+if [ "$COMMIT_SOURCE" = "commit" ] && [ "$COMMIT_SHA" = "HEAD" ]; then
+  BRANCH="$(git symbolic-ref --short HEAD 2>/dev/null || echo "")"
+  if [ -n "$BRANCH" ] && [ "$BRANCH" != "master" ] && [ "$BRANCH" != "main" ]; then
+    BASE_REF=""
+    if git rev-parse --verify --quiet master >/dev/null 2>&1; then
+      BASE_REF="master"
+    elif git rev-parse --verify --quiet main >/dev/null 2>&1; then
+      BASE_REF="main"
+    fi
+    if [ -n "$BASE_REF" ] && git merge-base --is-ancestor HEAD "$BASE_REF" 2>/dev/null; then
+      echo "[prepare-commit-msg] BLOCKED: Refusing 'git commit --amend' on branch '${BRANCH}' because HEAD is already on '${BASE_REF}'." >&2
+      echo "[prepare-commit-msg] A failed pre-commit hook does NOT create a commit — re-run plain 'git commit -m \"...\"' instead of '--amend'." >&2
+      exit 1
+    fi
+  fi
+fi

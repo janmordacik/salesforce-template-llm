@@ -1,0 +1,18 @@
+/**
+ * Minimal domain-neutral Apex service used by the Hello World smoke-test kit.
+ */
+public with sharing class HelloGreetingService {
+    private static final String DEFAULT_TARGET = 'World';
+
+    /**
+     * Returns a formatted greeting for the provided recipient name.
+     *
+     * @param name Optional recipient name; defaults to "World" when null or blank.
+     * @return Formatted greeting string.
+     */
+    @AuraEnabled(cacheable=true)
+    public static String greet(String name) {
+        String target = String.isBlank(name) ? DEFAULT_TARGET : name.trim();
+        return 'Hello, ' + target + '!';
+    }
+}

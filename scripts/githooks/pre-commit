@@ -1,0 +1,79 @@
+#!/usr/bin/env sh
+# Local pre-commit hard gate (activated via: git config core.hooksPath scripts/githooks)
+# Prevents committing secrets, broken workbench docs/task headers, or unverified deliverable/toolchain changes.
+set -eu
+
+if [ -f ".supervisor/pre-commit.disabled" ]; then
+  echo "[pre-commit] BYPASSED via .supervisor/pre-commit.disabled (operator override — run 'npm run hooks:on' to re-enable)."
+  exit 0
+fi
+
+if [ -f "package.json" ]; then
+  echo "[pre-commit] Running staged secret scan (npm run security:staged)..."
+  npm run security:staged
+elif [ -f ".gitleaks.toml" ] && command -v gitleaks >/dev/null 2>&1; then
+  echo "[pre-commit] Running staged secret scan (gitleaks)..."
+  gitleaks protect --staged --config .gitleaks.toml --redact -v
+fi
+
+if [ -f "package.json" ]; then
+  echo "[pre-commit] Running workbench/docs validation (npm run validate:docs)..."
+  npm run validate:docs
+  echo "[pre-commit] Running Tool Evidence Ledger check (npm run verify:ledger)..."
+  npm run verify:ledger
+else
+  if [ -f "scripts/validate-workbench.py" ]; then
+    echo "[pre-commit] Running workbench/docs validation (validate-workbench.py)..."
+    python scripts/validate-workbench.py
+  fi
+  if [ -f "scripts/verify-tool-ledger.py" ]; then
+    echo "[pre-commit] Running Tool Evidence Ledger check (verify-tool-ledger.py --staged)..."
+    python scripts/verify-tool-ledger.py --staged
+  fi
+fi
+
+NEEDS_FULL_VERIFY=0
+if [ -f "scripts/harness_config.py" ]; then
+  if python scripts/harness_config.py --check-staged-needs-verify; then
+    NEEDS_FULL_VERIFY=1
+  fi
+else
+  STAGED_FILES="$(git diff --cached --name-only --diff-filter=ACMRD || true)"
+  for f in $STAGED_FILES; do
+    case "$f" in
+      src/*|stubs/*|package.json|package-lock.json|eslint.config.js|jest.config.js|.forceignore|sfdx-project.json|harness.json|scripts/*|tools/*|knowledge/*)
+        NEEDS_FULL_VERIFY=1
+        break
+        ;;
+    esac
+  done
+fi
+
+BRANCH="$(git symbolic-ref --short HEAD 2>/dev/null || echo "")"
+
+if [ "$NEEDS_FULL_VERIFY" -eq 1 ]; then
+  case "$BRANCH" in
+    task/*)
+      if python scripts/verify-tool-ledger.py --check-blocked-wip; then
+        echo "[pre-commit] BLOCKED WIP escalation commit on '${BRANCH}' -> secret scan + validate:docs + verify:ledger passed; skipping full verify for reviewer handoff."
+        exit 0
+      fi
+      if [ -n "${TASK_CLI_VERIFY_NONCE:-}" ] && python scripts/verify-tool-ledger.py --check-submit-verified; then
+        echo "[pre-commit] Verified task:submit commit on '${BRANCH}' -> secret scan + validate:docs + verify:ledger passed; skipping duplicate verify."
+        exit 0
+      fi
+      ;;
+  esac
+  if [ -f "harness.json" ] && [ -f "scripts/verify.py" ]; then
+    echo "[pre-commit] Deliverable/toolchain files staged -> running full verification gate (python scripts/verify.py)..."
+    python scripts/verify.py
+  elif [ -f "package.json" ]; then
+    echo "[pre-commit] Deliverable/toolchain files staged -> running full verification gate (npm run verify)..."
+    npm run verify
+  elif [ -f "scripts/verify.py" ]; then
+    echo "[pre-commit] Deliverable/toolchain files staged -> running full verification gate (python scripts/verify.py)..."
+    python scripts/verify.py
+  fi
+else
+  echo "[pre-commit] Docs/ops-only commit -> secret scan + validate:docs passed."
+fi

@@ -1,0 +1,10 @@
+{
+  "apex": {
+    "command": "renmy",
+    "args": ["lsp"],
+    "extensionToLanguage": {
+      ".cls": "apex",
+      ".trigger": "apex"
+    }
+  }
+}

@@ -1,0 +1,157 @@
+{
+  "$schema_version": 1,
+  "project": {
+    "name": "salesforce-qwen-workbench",
+    "domain": "salesforce",
+    "description": "Declarative project verification, path boundaries, and guardrail profile loaded by scripts/harness_config.py."
+  },
+  "paths": {
+    "deliverableDirs": [
+      "src/",
+      "stubs/"
+    ],
+    "docDirs": [
+      "docs/"
+    ],
+    "protectedDirs": [
+      "ops/",
+      "worker/",
+      "scripts/",
+      "tools/",
+      "knowledge/",
+      "inputs/"
+    ],
+    "protectedToolchainFiles": [
+      "harness.json",
+      "package.json",
+      "package-lock.json",
+      "eslint.config.js",
+      "jest.config.js",
+      "sfdx-project.json",
+      ".forceignore",
+      ".lsp.json",
+      "tsconfig.json",
+      "tsconfig.lwc-check.json",
+      "lwc-paths.tsconfig.json"
+    ],
+    "toolchainWatchPrefixes": [
+      "scripts/",
+      "tools/",
+      "knowledge/"
+    ],
+    "testFilePatterns": [
+      "(?:^|/)test/test_.*\\.py$",
+      "(?:^|/)__tests__/.*\\.(?:test|spec)\\.[jt]sx?$",
+      "\\.(?:test|spec)\\.[jt]sx?$",
+      "Test\\.cls$",
+      "Test\\.java$",
+      "_test\\.go$"
+    ]
+  },
+  "verify": {
+    "steps": [
+      { "name": "validate:docs", "npm": "validate:docs" },
+      { "name": "validate:sfdx", "npm": "validate:sfdx" },
+      { "name": "validate:contracts", "npm": "validate:contracts" },
+      { "name": "typecheck:lwc", "npm": "typecheck:lwc" },
+      { "name": "lint", "npm": "lint" },
+      { "name": "test", "npm": "test" },
+      { "name": "analyze:apex", "npm": "analyze:apex" },
+      { "name": "validate:apex", "npm": "validate:apex" },
+      { "name": "test:apex", "npm": "test:apex" },
+      { "name": "validate:org", "npm": "validate:org", "onlyIfPriorPass": true }
+    ]
+  },
+  "postEditChecks": [
+    {
+      "name": "renmy validate",
+      "okLabel": "renmy validate OK",
+      "extensions": [".cls", ".trigger"],
+      "pathPrefixes": ["src/"],
+      "cmd": ["{python}", "scripts/run-renmy.py", "validate", "{file}"]
+    },
+    {
+      "name": "validate:contracts",
+      "okLabel": "contracts OK",
+      "extensions": [".cls", ".trigger", ".js"],
+      "pathPrefixes": ["src/"],
+      "cmd": ["{python}", "scripts/validate-sfdx-and-contracts.py", "--contracts"],
+      "filterToFile": true
+    },
+    {
+      "name": "eslint",
+      "okLabel": "eslint OK",
+      "extensions": [".js"],
+      "pathPrefixes": ["src/"],
+      "cmd": ["{eslint}", "{file}"]
+    },
+    {
+      "name": "validate:sfdx",
+      "okLabel": "sfdx layout OK",
+      "extensions": [".html"],
+      "suffixes": [".js-meta.xml", ".cls-meta.xml", ".labels-meta.xml"],
+      "pathPrefixes": ["src/"],
+      "cmd": ["{python}", "scripts/validate-sfdx-and-contracts.py", "--sfdx"],
+      "filterToFile": true,
+      "unrelatedOkLabel": "sfdx layout OK (unrelated sibling pending)"
+    }
+  ],
+  "verificationMatchers": {
+    "verifyCommands": [
+      "\\bpython3?\\s+scripts[/\\\\]verify\\.py\\b",
+      "\\bpython3?\\s+tools[/\\\\][\\w.-]+\\.py\\b",
+      "\\bnpm(?:\\.cmd)?\\s+(?:test\\b|run\\s+(?:verify|validate(?::[\\w-]+)?|test(?::[\\w-]+)?|lint|typecheck:lwc|analyze:apex(?::full)?)\\b)",
+      "\\bpython3?\\s+scripts[/\\\\](?:run-renmy\\.py|validate-org\\.py|analyze-apex\\.py|validate-sfdx-and-contracts\\.py|validate-workbench\\.py|check-coverage\\.py)\\b",
+      "\\bnode\\s+scripts[/\\\\]verify-local-ci\\.js\\b",
+      "\\brenmy\\s+(?:test|validate)\\b",
+      "\\b(?:sfdx-lwc-jest|eslint|tsc|pytest|unittest|mvn\\s+test|gradle\\s+test|cargo\\s+test|go\\s+test|dotnet\\s+test)\\b"
+    ],
+    "readOnlySubtaskCommands": [
+      "python3?\\s+scripts[/\\\\]verify\\.py\\b",
+      "python3?\\s+tools[/\\\\][\\w.-]+\\.py\\b",
+      "python3?\\s+scripts[/\\\\](?:validate-sfdx-and-contracts\\.py|analyze-apex\\.py|validate-org\\.py|run-renmy\\.py|check-coverage\\.py)\\b",
+      "npm(?:\\.cmd)?\\s+run\\s+(?:typecheck:lwc|analyze:apex(?::full)?)\\b"
+    ],
+    "ledgerExpectations": [
+      {
+        "label": "verify",
+        "claimPattern": "\\b(?:npm\\s+run\\s+verify|python3?\\s+scripts[/\\\\]verify\\.py)\\b",
+        "targetSubstrings": ["npm run verify", "verify-local-ci", "scripts/verify.py", "scripts\\verify.py"]
+      },
+      {
+        "label": "renmy test",
+        "claimPattern": "\\brenmy\\s+test\\b",
+        "targetAllOf": ["renmy", "test"],
+        "orTargetSubstrings": ["npm run verify", "scripts/verify.py"]
+      },
+      {
+        "label": "renmy validate",
+        "claimPattern": "\\brenmy\\s+validate\\b",
+        "allowIdeCheck": true,
+        "targetAllOf": ["renmy", "validate"],
+        "orTargetSubstrings": ["npm run verify", "scripts/verify.py"]
+      },
+      {
+        "label": "npm test / jest",
+        "claimPattern": "\\b(?:npm\\s+test|sfdx-lwc-jest)\\b",
+        "targetSubstrings": ["npm test", "npm run test", "jest", "npm run validate", "npm run verify", "scripts/verify.py"]
+      },
+      {
+        "label": "npm run lint / eslint",
+        "claimPattern": "\\b(?:npm\\s+run\\s+lint|eslint)\\b",
+        "allowIdeCheck": true,
+        "targetSubstrings": ["lint", "eslint", "npm run validate", "npm run verify", "scripts/verify.py"]
+      },
+      {
+        "label": "analyze:apex",
+        "claimPattern": "\\b(?:npm\\s+run\\s+analyze:apex|analyze:apex)\\b",
+        "targetSubstrings": ["analyze:apex", "code-analyzer", "npm run verify", "scripts/verify.py"]
+      },
+      {
+        "label": "validate:docs",
+        "claimPattern": "\\b(?:npm\\s+run\\s+validate:docs|validate:docs)\\b",
+        "targetSubstrings": ["validate:docs", "validate-workbench", "npm run validate", "npm run verify", "scripts/verify.py"]
+      }
+    ]
+  }
+}

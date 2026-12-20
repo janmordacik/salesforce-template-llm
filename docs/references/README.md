@@ -1,6 +1,6 @@
 # Public Reference Catalog
 
-Parent: [docs/README.md](../README.md). Research rules: [WORKBENCH.md](../../WORKBENCH.md).
+Parent: [docs/README.md](../README.md). Research rules: [worker/WORKBENCH.md](../../worker/WORKBENCH.md).
 
 ## Official Salesforce Starting Points
 
