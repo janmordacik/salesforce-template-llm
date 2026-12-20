@@ -50,7 +50,7 @@ All versions below were verified on Windows (`2026-12-02`). Any compatible patch
 | **Gitleaks** | `8.30.1` | `[INTERNET]` | `winget install --id Gitleaks.Gitleaks -e` | Secret & hardcoded-path leak scanner (`npm run security:secrets`, `security:staged`, and `scripts/backup-dr.py`) using `.gitleaks.toml` | [.gitleaks.toml](../../.gitleaks.toml) |
 | **Qwen Code CLI (`qwen`)** | `0.28.7` | `[INTERNET]` | `npm install -g @qwen-code/qwen-code@0.28.7` | Local coding agent runtime invoked by JetBrains Air ACP or CLI; version pinned because timeout/memory settings in `IDE-START.md` were audited against `0.28.7` | [IDE-START.md](IDE-START.md) |
 | **`llama.cpp` (`llama-server`)** | `1.1.0-dev` (build `12837`, commit `3cadf644b`) | `[INTERNET]` / `[GDRIVE]` | GitHub Releases (`ggml-org/llama.cpp`) → `D:\ai\llama-cpp\bin\` (Windows ROCm `gfx120X` on AMD RDNA4; use CUDA on NVIDIA or Vulkan fallback) | Local OpenAI-compatible router (`127.0.0.1:8080/v1`) serving full-VRAM GGUF models (`qwen4-35b-a3b`, `qwen3.6-35b`, `qwen3.8-27b`), `0 VRAM` pure-RAM profiles, and vision `mmproj` | [IDE-START.md](IDE-START.md#qwen-code-model-configuration) |
-| **PolyStrata (`strata` HIP / CUDA)** | `0.2.20` (`strata 0.1.66` HIP `gfx1201`) | `[INTERNET]` / `[GDRIVE]` | `git clone https://github.com/simplexai-labs/PolyStrata` → `D:\ai\polystrata\` (`START-HERE.bat --backend hip --port 8081`) | Targeted VRAM-spillover MoE accelerator (`127.0.0.1:8081/v1`) for `Qwen3.8-Flash-Next` 177B official + uncensored (`2.7×–5.1×` faster prefill & decode vs `llama.cpp`, `switch_on_request: true`). **Never run while `:8080` has a model loaded** (`>= 95 GiB` free RAM required) | [IDE-START.md](IDE-START.md) |
+| **PolyStrata (`strata` HIP / CUDA)** | `0.2.20` (`strata 0.1.66` HIP `gfx1201`) | `[INTERNET]` / `[GDRIVE]` | `git clone https://github.com/simplexai-labs/PolyStrata` → `D:\ai\polystrata\` (`START-HERE.bat --backend hip --port 8081`) | Targeted VRAM-spillover MoE accelerator (`127.0.0.1:8081/v1`) for `Qwen3.8-Flash-Next` 177B official + uncensored (`2.7×–5.1×` faster prefill & decode vs `llama.cpp`, `switch_on_request: true`). **Never run while `:8080` has a model loaded** (`>= 95 GiB` free RAM required) | `polystrata-and-small-agent-models-analysis.md` |
 | **GGUF Weights + Vision `mmproj`** | `Qwen3.8-Flash-Next` (`UD-IQ4_XS` 3-shard + optional uncensored `i1-IQ4_XS` + `mmproj-BF16`), `Qwen4-35B-A3B` (`UD-Q4_K_XL` 2-shard + optional `Heretic-v2-LoRA`), `Qwen3.6-35B-A3B` (`UD-Q5_K_XL` + `mmproj-BF16`), `Qwen3.8-27B` (`Q4_K_M` + `mmproj-BF16`) | `[INTERNET]` (HuggingFace) | Store under `D:\ai\llama-cpp\models\<alias>\` referenced by `models-preset.ini` (and shared in-place by PolyStrata `--native` without duplicating weights) | Local inference weights for offline coding, review, and multimodal (`read_file` PNG/JPG) tasks | [IDE-START.md](IDE-START.md#qwen-code-model-configuration) |
 | **JetBrains Air** | Latest stable | `[INTERNET]` | https://www.jetbrains.com/air/ | Preferred interactive ACP host for Qwen Code (`~/.jetbrains/acp.json`); reads model picker entries from `~/.qwen/settings.json` | [IDE-START.md](IDE-START.md) |
 
@@ -530,7 +530,7 @@ Plus local Apex compiler & test execution via Renmy:
 - [ ] **MCP check:** `qwen mcp list` reports `nimbus` → `Connected` (5 read-only tools via `includeTools`).
 - [ ] **`PostToolUse` hook check (live write-tool syntax check):** Confirm `~/.qwen/settings.json` has `security.folderTrust.enabled: true` and the workspace folder is trusted (`~/.qwen/trustedFolders.json`). Verify both direct execution (`python scripts/post-edit-check.py --file src/main/default/classes/HelloGreetingService.cls`) and **live automatic triggering** inside Qwen Code on `write_file`/`edit` (introduce a temporary syntax error in a `src/` `.cls`/`.js` file, confirm `[IDE-CHECK FAIL]` ≤ 20 lines is returned automatically and `source: "project"` `PostToolUse` appears in `chats/*.jsonl`, then fix/revert and confirm `[IDE-CHECK PASS]`).
 - [ ] **Pre-commit verification gate check:** Run the full pre-commit verification sequence (`npm run verify` + `npm run security:secrets`, or individual gates `validate:docs`, `validate:sfdx`, `validate:contracts`, `lint`, `test`, `analyze:apex`, `renmy validate`/`test`) and confirm every gate exits `0` — plus, if `scripts/githooks/pre-commit` (`core.hooksPath`) is enabled, confirm it blocks a broken file or malformed task header before `git commit`.
-- [ ] **Agent readiness interview (optional, private repos):** If your private project includes an interview bank under `docs/agent-interview/`, checkout a temporary `interview/<slug>` branch to verify live `PostToolUse` hook probes and `pre-commit` + `npm run out` auditing.
+- [ ] **Agent readiness interview (`Q1–Q21`):** Optionally run `docs/agent-interview/INTERVIEW-QUESTIONS.md` (checkout a temporary `interview/<slug>` branch first so `Level 8` `Q20` live post-edit hook probe & `Q21` pre-commit + `npm run out` audit can execute cleanly) and audit with `.supervisor/grade-interview.py`.
 - [ ] **Memory hygiene check:** `npm run memory:check-dream` executes cleanly.
 - [ ] **Project Dispatcher check (CLI + Air ACP):** Run `npm run test:dispatcher` (all tests pass) and `npm run agent:loop -- status` (shows active branch and `READY` queue with 0 LLM calls). For JetBrains Air UI, run `npm run agent:install-air` (updates `~/.jetbrains/acp.json` with a backup), restart Air, select **Project Dispatcher**, pick a model, and type `status`.
 - [ ] **End-to-end local agent dry run:** Start JetBrains Air (`Project Dispatcher` or `Qwen Code (llama-server)`) on a Mode B clone; confirm the worker picks up `2026-12-02/14:00:00`, implements `HelloGreetingService` + `helloGreeting`, passes `npm run verify`, submits via `task:submit` (`PENDING_CHANGE`), and creates clean typed local commits.
@@ -557,9 +557,11 @@ Never sync a live working tree's raw `.git/` folder directly onto Google Drive (
 │   │   ├── user-qwen-settings.json      # Copy of `~/.qwen/settings.json`
 │   │   ├── inbox-hook.mjs               # Copy of `~/.qwen/hooks/inbox-hook.mjs`
 │   │   ├── jetbrains-acp.json           # Copy of `~/.jetbrains/acp.json`
-│   │   ├── models-preset.ini            # Copy of `D:\ai\llama-cpp\models-preset.ini` (if present / `--llama-preset`)
+│   │   ├── models-preset.ini            # Copy of `D:\ai\llama-cpp\models-preset.ini` (incl. `-code`/`-creative` & `glm-5.3-x-*` LoRA v2)
 │   │   ├── strata-unsloth-ud-iq4_xs.json      # Copy of PolyStrata official 177B config (if present)
-│   │   └── strata-uncensored-i1-iq4_xs.json   # Copy of PolyStrata uncensored 177B config (if present)
+│   │   ├── strata-uncensored-i1-iq4_xs.json   # Copy of PolyStrata uncensored 177B config (if present)
+│   │   ├── strata-glm-3.0bit.json             # Copy of PolyStrata GLM-5.3-Flash coding/architect config (`--leviathan`, if present)
+│   │   └── strata-glm-3.0bit-creative.json    # Copy of PolyStrata GLM-5.3-Flash creative config (`pp=0.35`, `budget=4096`, if present)
 │   └── docs/
 │       ├── INSTALL.md
 │       ├── WORKBENCH.md
@@ -572,7 +574,11 @@ Never sync a live working tree's raw `.git/` folder directly onto Google Drive (
 ```
 
 - **Strictly excluded from EVERY backup (hard-blocked by `backup-dr.py` + `gitleaks` scan):** `oauth*`, `credentials*`, `auth*`, `.env*`, `node_modules/`, `.nimbus/` local DB, and any real API key, private key, or Salesforce session token.
-- **Large GGUF model weights (15–98 GB):** Not archived inside the DR folder by default; re-download from HuggingFace (`[INTERNET]`) using the model list in §2/§4 (or keep separately on an optional GDrive mirror).
+- **Large GGUF model weights (15–114 GB) & optional adapters/ASR:** Not archived inside the DR folder by default; re-download from HuggingFace (`[INTERNET]`) using §2/§4. Additional workstation components documented on Google Drive (`D:\gdrive\pocitace\ai - umělá inteligence\lokalni provoz ai\`):
+  - **Unified launcher:** `start-llm-r9700.cmd` → `D:\ai\start-llm.cmd` (menu `[1–17]`).
+  - **GLM-5.3-Flash GCSA LoRA v2:** `GCSA-AiLab/GLM-5.3-Flash-Ablitered2-LoRA-v2.gguf` (`277 MB`, patched `general.architecture` `glm5next → glm5-next` for `llama-server b13012`; PolyStrata runtime LoRA track in [`docs/polystrata-lora/README.md`](../polystrata-lora/README.md)).
+  - **Local CPU ASR stack:** `C:\ai\asr\` (`Python 3.12`, `Parakeet TDT 0.6B v3 fp32` + `Whisper Large v3 Turbo int8`, `D:\ai\transcribe.cmd`) — standalone guide in `AUDIO_VIDEO_PARSING.md`.
+  - **Hermes Firewall note (Windows):** Whitelist `%LOCALAPPDATA%\hermes\tools\python-...\python.exe` in Bitdefender Firewall if `web_search` throws `[WinError 10013]`.
 
 **Create a verified local + Google Drive DR backup:**
 
@@ -639,8 +645,9 @@ npm ci
 #    - inbox-hook.mjs                     -> ~/.qwen/hooks/inbox-hook.mjs
 #    - jetbrains-acp.json                 -> ~/.jetbrains/acp.json
 #    - models-preset.ini                  -> D:\ai\llama-cpp\models-preset.ini     (plus re-download GGUF weights per §2)
-#    - strata-unsloth-ud-iq4_xs.json      -> D:\ai\polystrata\terminal\strata-unsloth-ud-iq4_xs.json
-#    - strata-uncensored-i1-iq4_xs.json   -> D:\ai\polystrata\terminal\strata-uncensored-i1-iq4_xs.json (re-run iq_pack.py per §2.1.1)
+#    - strata-unsloth-ud-iq4_xs.json      -> C:\ai\polystrata\terminal\strata-unsloth-ud-iq4_xs.json
+#    - strata-uncensored-i1-iq4_xs.json   -> C:\ai\polystrata\terminal\strata-uncensored-i1-iq4_xs.json (re-run iq_pack.py per §2.1.1)
+#    - strata-glm-3.0bit*.json            -> C:\ai\polystrata\terminal\strata-glm-3.0bit*.json
 #    - Trust `<repo-root>` on first interactive `qwen` launch (or add {"<REPO_ROOT>": "TRUST_FOLDER"} in ~/.qwen/trustedFolders.json)
 
 # 6. Verify integrity & toolchain
@@ -654,7 +661,7 @@ qwen mcp list
 **Hard rule:** **NEVER** push private `master` to remote `github`. Only the sanitized `public-template` branch may be pushed (`git push github public-template:main`).
 
 **Allowed files on `public-template` (explicit allowlist):**
-- Root docs & templates: `INSTALL.md`, `WORKBENCH.md`, `FRONTIER-INIT.md`, sanitized `IDE-START.md` (replace any `C:/Users/<username>/...` with `<USERPROFILE>/...`), `tasks/README.md`, clean template `tasks/ROOT.md`, `STATUS.md`, `KANBAN.md`, `JOURNAL.md`, `docs/README.md`, `docs/references/README.md`.
+- Root docs & templates: `INSTALL.md`, `WORKBENCH.md`, `FRONTIER-INIT.md`, sanitized `IDE-START.md` (replace any `C:/Users/<username>/...` with `<USERPROFILE>/...`), `tasks/README.md`, clean template `tasks/ROOT.md`, `STATUS.md`, `KANBAN.md`, `JOURNAL.md`, `docs/README.md`, `docs/references/README.md`, `docs/polystrata-lora/**`.
 - Skills & generic knowledge: `salesforce-skills-qwencode/**`, `knowledge/README.md`, `knowledge/patterns/**`, `knowledge/antipatterns/**`, `knowledge/templates/**` (never customer-specific `knowledge/<customer>/`).
 - Generic scripts & configs: `scripts/validate-workbench.py`, `scripts/post-edit-check.py`, `scripts/generate-symbol-index.py`, `scripts/verify-local-ci.js` (or `.py`), `scripts/check-dream-freshness.py`, `scripts/task-stats.py`, `scripts/backup-dr.py`, `scripts/check-toolchain.py`, `package.json`, `package-lock.json`, `eslint.config.js`, `jest.config.js`, `sfdx-project.json`, `.gitleaks.toml`, `.gitignore`, placeholder `.lsp.json`.
 - Verification kit: `examples/hello-world/**`.

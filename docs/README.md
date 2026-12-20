@@ -1,6 +1,6 @@
 # Working Information Root
 
-Rules: [worker/WORKBENCH.md](../worker/WORKBENCH.md). Setup & operations: [docs/setup/README.md](setup/README.md). Process map: [docs/workflow.md](workflow.md). Objective & tasks: [tasks/ROOT.md](../tasks/ROOT.md).
+Rules: [worker/WORKBENCH.md](../worker/WORKBENCH.md). Setup & operations: [docs/setup/README.md](setup/README.md). Process map: [docs/workflow.md](workflow.md). PolyStrata runtime LoRA track: [docs/polystrata-lora/README.md](polystrata-lora/README.md) ([STATUS.md](polystrata-lora/STATUS.md)). Objective & tasks: [tasks/ROOT.md](../tasks/ROOT.md).
 
 - Organize `docs/` into focused, navigable English Markdown fragments matching the actual assignment (screens, behaviors, data, shared rules).
 - Keep each rule or requirement in **one** authoritative document with a stable ID and source references; link fragments from a topic index and link indexes here.

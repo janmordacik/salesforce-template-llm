@@ -84,17 +84,30 @@ For **PolyStrata HIP (`127.0.0.1:8081/v1`)** (`Qwen3.8-Flash-Next` 177B official
   "generationConfig": {
     "contextWindowSize": 131072,
     "modalities": { "image": false },
-    "samplingParams": { "temperature": 0.2, "max_tokens": 24576 },
+    "samplingParams": { "temperature": 1.0, "max_tokens": 24576 },
     "timeout": 2700000,
     "streamIdleTimeoutMs": 1200000
   }
 }
 ```
 
-Use an identical entry with `"id": "qwen3.8-177b-x-polystrata"` for `Qwen3.8-Flash-Next-Uncensored` (`strata-uncensored-i1-iq4_xs.json`).
-- **JetBrains Air discovery:** Adding entries to `~/.qwen/settings.json` (`modelProviders.openai[]`) automatically exposes them in **both** `Qwen Code (llama-server)` and `Project Dispatcher` model pickers inside JetBrains Air (start a **new** Air session to refresh the picker; the `--openai-base-url` on the ACP CLI is overridden per-model by `baseUrl: "http://127.0.0.1:8081/v1"`).
-- **Hermes Desktop:** Add a matching `polystrata:` entry under `providers:` in `%LOCALAPPDATA%\hermes\config.yaml` (`api: http://127.0.0.1:8081/v1`, `transport: chat_completions`, `discover_models: false`, listing `qwen3.8-177b-polystrata` and `qwen3.8-177b-x-polystrata` with `context_length: 131072`) and restart Hermes Desktop.
-- **RAM Safety Rule:** Never start PolyStrata (`:8081`, ~86 GiB RAM + 27.4 GiB VRAM) while any model is loaded in `llama-server` (`:8080`). Unload `:8080` first (`POST /models/unload`) and confirm `>= 95 GiB` free RAM.
+Use an identical entry with `"id": "qwen3.8-177b-x-polystrata"` for `Qwen3.8-Flash-Next-Uncensored` (`strata-uncensored-i1-iq4_xs.json`). All `Qwen3.8` profiles use `temperature: 1.0`, `--coupled-draft`, and `"reasoning_loop_recovery": "wrap"` in PolyStrata JSON configs.
+
+### `-code` / `-creative` Split, `GLM-5.3-Flash + GCSA LoRA v2` & Unified Launcher (`start-llm.cmd`)
+
+- **Unified launcher:** `D:\ai\start-llm.cmd` (GDrive mirror: `start-llm-r9700.cmd`, menu `[1–17]`) switches cleanly across `llama-server` (`:8080`), PolyStrata (`:8081`), `-code`/`-creative` profiles, `glm-5.3-x-*` (`15`/`16`), and `0-VRAM` (`17`).
+- **`GLM-5.3-Flash 3.0BIT` on PolyStrata (`:8081`, `--leviathan`, `~14.6 tok/s`):**
+  - `strata-glm-3.0bit.json` → `glm-5.3-architect` / `glm-5.3-code` (coding & review, `"reasoning_loop_recovery": "wrap"`).
+  - `strata-glm-3.0bit-creative.json` → `glm-5.3-creative` (general/creative chat, `presence_penalty: 0.35`, `reasoning_budget_tokens: 4096`, `"reasoning_loop_recovery": "wrap"`).
+- **`Qwen3.6-35B` split (`:8080`):** Official `qwen3.6-35b` split into `-code` (`temp=0.6`, `presence_penalty=0.0`) and `-creative` (`temp=1.0`, `presence_penalty=1.5`); uncensored `qwen3.6-35b-x` uses creative sampling directly.
+- **`GLM-5.3-Flash + GCSA LoRA v2` (`:8080`, `glm-5.3-x-code` & `glm-5.3-x-creative`):**
+  - Uses `C:\ai\models\glm-5.3-flash\GLM-5.3-Flash-Ablitered2-LoRA-v2-glm5-next.gguf` (`277 MB`, patched `general.architecture: glm5next → glm5-next` for `llama-server b13012`), `--n-cpu-moe 36` (`~28.0 GiB` VRAM, zero WDDM spillover), `spec-type = ngram-mod`.
+  - Exposed in `~/.qwen/settings.json`, `~/.jetbrains/acp.json` (`"Qwen Code (GLM 5.3-X Uncensored)"`), and `%LOCALAPPDATA%\hermes\config.yaml` (`stale_timeout_seconds: 900`).
+  - Planned native PolyStrata `--lora` support (`~14+ tok/s`, `+0.13 GB` RAM): tracked in [`docs/polystrata-lora/README.md`](../polystrata-lora/README.md) and [`STATUS.md`](../polystrata-lora/STATUS.md).
+- **Local CPU ASR Stack (`C:\ai\asr\`):** Standalone `Python 3.12` venv with `Parakeet TDT 0.6B v3` (`fp32` — never `int8`) + `Whisper Large v3 Turbo` (`int8`), invoked via `D:\ai\transcribe.cmd` (GDrive guide: `AUDIO_VIDEO_PARSING.md`).
+- **JetBrains Air discovery:** Adding entries to `~/.qwen/settings.json` (`modelProviders.openai[]`) automatically exposes them in **both** `Qwen Code (llama-server)` and `Project Dispatcher` model pickers inside JetBrains Air (start a **new** Air session to refresh the picker; the `--openai-base-url` on the ACP CLI is overridden per-model by `baseUrl: "http://127.0.0.1:8081/v1"`). Never modify `Antigravity (1.5.2)` (`agy_acp_server.exe`) in `~/.jetbrains/acp.json`.
+- **Hermes Desktop:** Add a matching `polystrata:` entry under `providers:` in `%LOCALAPPDATA%\hermes\config.yaml` (`api: http://127.0.0.1:8081/v1`, `transport: chat_completions`, `discover_models: false`, listing `qwen3.8-177b-polystrata`, `qwen3.8-177b-x-polystrata`, `glm-5.3-architect`, `glm-5.3-code`, `glm-5.3-creative` with `context_length: 131072`) and restart Hermes Desktop.
+- **RAM Safety Rule:** Never start PolyStrata (`:8081`, ~86–114 GiB RAM + 27–29 GiB VRAM) while any model is loaded in `llama-server` (`:8080`). Unload `:8080` first (`POST /models/unload`) and confirm `>= 95 GiB` free RAM.
 
 ### Windows GPU VRAM Leak & Spillover Checklist
 
@@ -134,6 +147,9 @@ Both 3.6 router sections in `D:\ai\llama-cpp\models-preset.ini` use the [Qwen pr
 | `Stream exceeded its 900000ms upstream-wait cap` or `COMPRESSION_FAILED_API_ERROR` near 108k tokens | Default `QWEN_STREAM_MAX_LIFETIME_MS` (15 min) or `streamIdleTimeoutMs` (4–10 min) aborts active 13–15 tok/s generation/compression (11k–15k output tokens) or 1-GPU slot-wait queueing | Set `QWEN_STREAM_MAX_LIFETIME_MS=2700000` and `QWEN_STREAM_IDLE_TIMEOUT_MS=1200000` in `~/.jetbrains/acp.json` `env`, set `timeout: 2700000` + `streamIdleTimeoutMs: 1200000` on all local `llama` aliases in `~/.qwen/settings.json`, disable background `enableManagedAutoDream: false`, and keep default `context.autoCompactThreshold: 0.85` (`auto = 98 072` effective ceiling). Recover crashed sessions in a **new** session from `STATUS.md` and `tasks/active/`. |
 | 10-minute stalls after a user reply or queued chat message on 1-GPU `llama-server` | `AutoMemory` (`extractor`) and `AutoDream` (`dreamer`) fire automatically at the end of a `userQuery` turn; if a queued user message fires simultaneously, all three collide on 1 GPU (`flash-next` cold prefill is ~135 tok/s) | Keep `enableManagedAutoMemory: true` and leave `agentMaxTurns` / `agentTimeoutMinutes` unset (so Qwen keeps per-agent defaults: `extractor` 5 turns / 2 min, manual `/dream` 8 turns / 5 min). Disable automatic background `enableManagedAutoDream: false` in `.qwen/settings.json` & `~/.qwen/settings.json`, and run `/dream` manually during idle time (`npm run memory:check-dream` warns in interactive mode at Qwen's 24h & 5-session thresholds). |
 | PolyStrata / `llama-server` spills `> 1 GB` into Shared System Memory or slows down on 32 GB GPU | Windows `dwm.exe` WDDM surface leak (`~4.4 GB` Dedicated VRAM) and/or browser HW acceleration (`firefox.exe ~1.0 GB`) leave insufficient Dedicated VRAM | Follow the [Windows GPU VRAM Leak & Spillover Checklist](#windows-gpu-vram-leak--spillover-checklist): try `Win+Ctrl+Shift+B` and verify; if `dwm.exe` stays `> 1.5 GB`, restart `dwm.exe` (`taskkill /f /im dwm.exe` while inference is idle) or sign out, and disable browser HW acceleration. |
+| `GLM-5.3-Flash` loops indefinitely inside `<think>` on creative/poetry prompts and emits 0 answer tokens | Coding sampling profile lacks creative repetition suppression / thinking budget | Use dedicated `-creative` profile (`presence_penalty: 0.35`, `reasoning_budget_tokens: 4096`, `reasoning_loop_recovery: "wrap"`, `clear_thinking: true`, plus DRY `0.8 / 1.75 / 2 / 1024` on `llama-server`). |
+| `llama_adapter_lora_init_from_file_ptr: model arch and LoRA arch mismatch` or VRAM spillover/hang on `GLM-5.3 + LoRA v2` | GCSA LoRA GGUF sets `general.architecture = glm5next` while `llama.cpp b13012` expects `glm5-next`; `--n-cpu-moe 34` uses `33.2 GiB` VRAM and `--moe-cache-mib` overcommits host RAM | Use patched `GLM-5.3-Flash-Ablitered2-LoRA-v2-glm5-next.gguf` (`glm5next → glm5-next` preserving 32-byte alignment) with `--n-cpu-moe 36` (`~28.0 GiB` VRAM, mmap, `14.6 s` load). |
+| Hermes `web_search` fails on DuckDuckGo / Firecrawl / Keenable with `[WinError 10013]` (`PermissionError`) while system Python connects cleanly | Host firewall (**Bitdefender Firewall**) blocks outbound TCP 443 for Hermes's embedded Python binary | Whitelist `%LOCALAPPDATA%\hermes\tools\python-3.14.9+20261021-win32-x64\python.exe` (and `hermes.exe`) in Bitdefender Firewall Application Access rules, then re-test HTTPS 443 socket connect. |
 
 ## Unattended Task Queue
 
@@ -143,7 +159,7 @@ The ACP launcher uses approval mode `default`. Project permissions already cover
 
 Workspace `.qwen/settings.json` keeps Qwen Code's default `context.autoCompactThreshold: 0.85` (capped at `98 072` tokens on a `131 072` window by Qwen Code's built-in reserve under `hard = 108 072`) and sets `context.clearContextOnIdle.toolResultsTotalCharsThreshold` to `200000` characters (`toolResultsNumToKeep` stays at default `5`) so large diffs/outputs are trimmed earlier. Lowering the threshold to `0.60` (`78 643`) was tested and reverted on `2026-12-02`: once `AutoDream` background collisions were disabled, `0.60` triggered unnecessary compaction thrash (`6×` in `3.55h`, `42.6%` GPU time in re-prefills). Start a fresh session between task batches instead of resuming over-limit histories.
 
-Maintain local benchmark logs and comparison notes outside `public-template` (e.g., under private `docs/research/`).
+Track local model comparison findings in your project research notes.
 
 ## Mid-Task Steering & Graceful Pause (User Inbox Hook)
 
